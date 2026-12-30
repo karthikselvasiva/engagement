@@ -1,0 +1,191 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --champagne: #d9b05b;
+  --champagne-light: #f3e3bd;
+  --ivory: #fdf8f0;
+  --blush: #f7d7dd;
+  --rosegold: #ca8b84;
+  --velvet-deep: #12080c;
+  --velvet-mid: #24131a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--velvet-deep);
+  color: var(--ivory);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+/* Luxury champagne gold text foil shimmer */
+.text-gold-foil {
+  background: linear-gradient(
+    115deg,
+    #b68534 0%,
+    #f6e5bc 24%,
+    #d9b05b 48%,
+    #fff4d8 68%,
+    #c68f65 86%,
+    #f3e3bd 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 7s ease-in-out infinite;
+}
+
+.text-rosegold-foil {
+  background: linear-gradient(
+    120deg,
+    #fdf8f0 0%,
+    #f7d7dd 30%,
+    #e8cc8c 55%,
+    #dfa9a2 80%,
+    #fdf8f0 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 9s ease-in-out infinite;
+}
+
+@keyframes goldShimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Soft floating motion for floral accents & name ornaments */
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 5.5s ease-in-out infinite;
+}
+
+@keyframes heartBeat {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(223, 149, 165, 0.5));
+  }
+  18% {
+    transform: scale(1.22);
+    filter: drop-shadow(0 0 16px rgba(223, 149, 165, 0.9));
+  }
+  34% {
+    transform: scale(1.04);
+  }
+  50% {
+    transform: scale(1.18);
+    filter: drop-shadow(0 0 14px rgba(217, 176, 91, 0.85));
+  }
+}
+
+.animate-heart-pulse {
+  animation: heartBeat 2.6s ease-in-out infinite;
+}
+
+@keyframes floralSway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg) scale(1);
+  }
+  50% {
+    transform: rotate(1.8deg) scale(1.025);
+  }
+}
+
+.animate-floral-sway {
+  animation: floralSway 9s ease-in-out infinite;
+}
+
+/* Cinema radial grain & vignette */
+.cinema-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(18, 8, 12, 0.05) 38%,
+    rgba(18, 8, 12, 0.52) 78%,
+    rgba(12, 5, 8, 0.88) 100%
+  );
+}
+
+/* Subtle luxury glassmorphism */
+.luxury-glass {
+  background: linear-gradient(
+    135deg,
+    rgba(36, 18, 25, 0.78) 0%,
+    rgba(22, 10, 15, 0.88) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(232, 204, 140, 0.28);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 244, 216, 0.12);
+}
+
+/* Custom range slider for volume & timing */
+input[type='range'].luxury-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(243, 227, 189, 0.22);
+  height: 4px;
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type='range'].luxury-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3e3bd, #d9b05b);
+  border: 1px solid #fff8eb;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(217, 176, 91, 0.65);
+}
+
+input[type='range'].luxury-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3e3bd, #d9b05b);
+  border: 1px solid #fff8eb;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(217, 176, 91, 0.65);
+}
+
+/* Custom thin scrollbars inside settings/chapter drawer */
+.luxury-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.luxury-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}
+.luxury-scroll::-webkit-scrollbar-thumb {
+  background: rgba(217, 176, 91, 0.35);
+  border-radius: 999px;
+}
