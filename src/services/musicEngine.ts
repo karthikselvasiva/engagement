@@ -29,14 +29,17 @@ interface MusicStateListener {
 
 /**
  * Multi-song romantic music playlist engine:
- * - Plays all songs from `public/music/` (or uploaded local files / custom URL) in
- *   sequence and loops continuously across every track.
- * - Falls back to a warm Web Audio API romantic piano & strings arrangement when
- *   no audio files or URL are provided yet.
+ * - Reuses a single unlocked HTMLAudioElement across track transitions so browsers
+ *   never block automatic song-to-song playback (`01 -> 02 -> ... -> N -> 01`).
+ * - Uses timer-based volume fades so background tabs never stall fades at volume 0.
+ * - Falls back to a built-in Web Audio API romantic piano & strings arrangement
+ *   only when no audio files/URL are configured or all tracks fail to load.
  */
 export class EngagementMusicEngine {
   private audioEl: HTMLAudioElement | null = null;
-  private audioCleanup: (() => void) | null = null;
+  private loadToken = 0;
+  private activeExpectedUrl = '';
+
   private customUrl = '';
   private uploadedTracks: MusicTrack[] = [];
   private playlist: MusicTrack[] = [];
@@ -48,7 +51,7 @@ export class EngagementMusicEngine {
   private isMuted = false;
   private volume = 0.65;
   private error: string | null = null;
-  private fadeRaf: number | null = null;
+  private fadeTimer: number | null = null;
   private listeners = new Set<MusicStateListener>();
 
   // Web Audio ambient piano + strings fallback state
@@ -118,6 +121,59 @@ export class EngagementMusicEngine {
     this.failedTracksInCycle = 0;
   }
 
+  private ensureAudioElement(): HTMLAudioElement {
+    if (this.audioEl) return this.audioEl;
+
+    const audio = new Audio();
+    audio.loop = false; // Playlist loop handled cleanly in onEnded for multi-song rotation
+    audio.preload = 'auto';
+    audio.volume = 0;
+
+    audio.addEventListener('ended', () => {
+      if (!this.isPlaying || !this.activeExpectedUrl || !audio.ended) return;
+      this.failedTracksInCycle = 0;
+      void this.advancePlaylist(1, 600);
+    });
+
+    audio.addEventListener('error', () => {
+      if (!this.activeExpectedUrl || !audio.getAttribute('src')) return;
+      if (audio.error?.code === MediaError.MEDIA_ERR_ABORTED) return;
+      if (this.playlist.length === 0) return;
+
+      this.failedTracksInCycle += 1;
+      if (
+        this.playlist.length > 1 &&
+        this.failedTracksInCycle < this.playlist.length
+      ) {
+        void this.advancePlaylist(1, 600);
+        return;
+      }
+
+      this.error =
+        'Could not play the configured audio file(s). Switched to built-in romantic instrumental.';
+      this.mode = 'ambient-synth';
+      this.stopHtmlAudioOnly();
+      if (this.isPlaying) {
+        this.startAmbientSynth();
+      }
+      this.emit();
+    });
+
+    this.audioEl = audio;
+    return audio;
+  }
+
+  private loadTrackIntoElement(url: string): HTMLAudioElement {
+    const audio = this.ensureAudioElement();
+    this.loadToken += 1;
+    this.activeExpectedUrl = url;
+    audio.pause();
+    audio.src = url;
+    audio.currentTime = 0;
+    audio.load();
+    return audio;
+  }
+
   setSourceUrl(url: string) {
     const normalized = url.trim();
     if (normalized === this.customUrl) return;
@@ -129,7 +185,7 @@ export class EngagementMusicEngine {
     this.rebuildPlaylist();
 
     if (this.playlist.length > 0) {
-      this.setupAudioElement(this.playlist[0].url);
+      this.loadTrackIntoElement(this.playlist[0].url);
     }
     if (wasPlaying) {
       void this.playWithFadeIn(1000);
@@ -154,7 +210,7 @@ export class EngagementMusicEngine {
     this.rebuildPlaylist();
 
     if (this.playlist.length > 0) {
-      this.setupAudioElement(this.playlist[0].url);
+      this.loadTrackIntoElement(this.playlist[0].url);
     }
     if (wasPlaying) {
       void this.playWithFadeIn(900);
@@ -167,155 +223,129 @@ export class EngagementMusicEngine {
     this.setUploadedTracks([]);
   }
 
-  private detachAudioElement() {
-    if (this.audioCleanup) {
-      this.audioCleanup();
-      this.audioCleanup = null;
+  private async playTrackAtCurrentIndex(fadeInMs: number) {
+    if (this.playlist.length === 0) return;
+
+    const track = this.playlist[this.currentTrackIndex];
+    const token = ++this.loadToken;
+    const audio = this.ensureAudioElement();
+
+    if (this.playlist.length === 1 && audio.getAttribute('src') === track.url) {
+      audio.currentTime = 0;
+    } else {
+      this.activeExpectedUrl = track.url;
+      audio.pause();
+      audio.src = track.url;
+      audio.currentTime = 0;
+      audio.load();
     }
-    if (this.audioEl) {
-      this.audioEl.pause();
-      this.audioEl.removeAttribute('src');
-      this.audioEl.load();
-      this.audioEl = null;
-    }
-  }
 
-  private setupAudioElement(url: string) {
-    this.detachAudioElement();
+    const targetVolume = this.isMuted ? 0 : this.volume;
+    audio.volume = fadeInMs > 0 ? 0 : targetVolume;
 
-    let disposed = false;
-    const audio = new Audio(url);
-    audio.loop = false; // Handled by playlist loop so multi-song queues advance continuously
-    audio.preload = 'auto';
-    audio.volume = 0;
-
-    const onEnded = () => {
-      if (disposed || !this.isPlaying) return;
-      this.failedTracksInCycle = 0;
-      this.advancePlaylist(1, 700);
-    };
-
-    const onError = () => {
-      if (disposed) return;
+    try {
+      await audio.play();
+      if (token !== this.loadToken || !this.isPlaying) return;
+      if (fadeInMs > 0) {
+        this.fadeHtmlAudio(0, targetVolume, fadeInMs);
+      } else {
+        audio.volume = targetVolume;
+      }
+    } catch (err) {
+      if (token !== this.loadToken) return;
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      // If a track fails to decode/load, advance to the next song in loop
       this.failedTracksInCycle += 1;
       if (
         this.playlist.length > 1 &&
         this.failedTracksInCycle < this.playlist.length
       ) {
-        this.advancePlaylist(1, 700);
+        await this.advancePlaylist(1, fadeInMs);
         return;
       }
-
       this.error =
-        'Could not play the configured audio file(s). Switched to built-in romantic instrumental.';
-      this.detachAudioElement();
-      this.mode = 'ambient-synth';
-      if (this.isPlaying) {
-        this.startAmbientSynth();
-      }
+        'Browser paused autoplay or could not decode audio. Click Music or Resume to play.';
       this.emit();
-    };
-
-    audio.addEventListener('ended', onEnded);
-    audio.addEventListener('error', onError);
-
-    this.audioCleanup = () => {
-      disposed = true;
-      audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('error', onError);
-    };
-    this.audioEl = audio;
+    }
   }
 
-  private advancePlaylist(step: number, fadeInMs = 800) {
+  private async advancePlaylist(step: number, fadeInMs = 600) {
     if (this.playlist.length === 0) return;
 
     const len = this.playlist.length;
     this.currentTrackIndex = ((this.currentTrackIndex + step) % len + len) % len;
-
-    if (len === 1 && this.audioEl) {
-      this.audioEl.currentTime = 0;
-      if (this.isPlaying) {
-        void this.audioEl.play().catch(() => {});
-      }
-      this.emit();
-      return;
-    }
-
-    const nextTrack = this.playlist[this.currentTrackIndex];
-    this.setupAudioElement(nextTrack.url);
-    if (this.isPlaying && this.audioEl) {
-      void this.audioEl
-        .play()
-        .then(() => {
-          const target = this.isMuted ? 0 : this.volume;
-          this.fadeHtmlAudio(0, target, fadeInMs);
-        })
-        .catch(() => {});
-    }
     this.emit();
+
+    if (this.isPlaying) {
+      await this.playTrackAtCurrentIndex(fadeInMs);
+    } else {
+      this.loadTrackIntoElement(this.playlist[this.currentTrackIndex].url);
+    }
   }
 
   nextTrack() {
     if (this.playlist.length <= 1) return;
-    this.advancePlaylist(1, 650);
+    void this.advancePlaylist(1, 500);
   }
 
   prevTrack() {
     if (this.playlist.length <= 1) return;
-    this.advancePlaylist(-1, 650);
+    void this.advancePlaylist(-1, 500);
   }
 
   selectTrack(index: number) {
     if (index < 0 || index >= this.playlist.length) return;
     this.currentTrackIndex = index;
-    const track = this.playlist[index];
-    this.setupAudioElement(track.url);
-    if (this.isPlaying && this.audioEl) {
-      void this.audioEl
-        .play()
-        .then(() => {
-          const target = this.isMuted ? 0 : this.volume;
-          this.fadeHtmlAudio(0, target, 650);
-        })
-        .catch(() => {});
-    }
+    this.failedTracksInCycle = 0;
     this.emit();
+
+    if (this.isPlaying) {
+      void this.playTrackAtCurrentIndex(500);
+    } else {
+      this.loadTrackIntoElement(this.playlist[this.currentTrackIndex].url);
+    }
   }
 
-  async playWithFadeIn(durationMs = 2000) {
+  async playWithFadeIn(durationMs = 1500) {
     this.cancelFade();
     this.isPlaying = true;
     this.error = null;
 
     if (this.mode !== 'ambient-synth' && this.playlist.length > 0) {
-      if (!this.audioEl) {
-        this.setupAudioElement(this.playlist[this.currentTrackIndex].url);
-      }
-      if (this.audioEl) {
+      this.emit();
+      const audio = this.ensureAudioElement();
+      const expectedTrack = this.playlist[this.currentTrackIndex];
+      const targetVolume = this.isMuted ? 0 : this.volume;
+
+      // Resume current paused audio seamlessly from its position if same track is already loaded
+      if (audio.src && audio.paused && audio.currentTime > 0 && !audio.ended) {
         try {
-          this.audioEl.volume = 0;
-          await this.audioEl.play();
-          const target = this.isMuted ? 0 : this.volume;
-          this.fadeHtmlAudio(0, target, durationMs);
-          this.emit();
-          return;
-        } catch (err) {
-          // Ignore transient AbortError when play() is interrupted by a quick pause/track switch
-          if (err instanceof DOMException && err.name === 'AbortError') {
-            this.emit();
-            return;
+          audio.volume = 0;
+          await audio.play();
+          if (this.isPlaying) {
+            this.fadeHtmlAudio(0, targetVolume, durationMs);
           }
-          this.mode = 'ambient-synth';
+          return;
+        } catch {
+          // Fall through to full track load
         }
       }
+
+      if (!audio.src && expectedTrack) {
+        this.loadTrackIntoElement(expectedTrack.url);
+      }
+
+      await this.playTrackAtCurrentIndex(durationMs);
+      return;
     }
 
     this.startAmbientSynth(durationMs);
     this.emit();
   }
 
-  async pauseWithFadeOut(durationMs = 600) {
+  async pauseWithFadeOut(durationMs = 500) {
     this.cancelFade();
     if (!this.isPlaying) return;
     this.isPlaying = false;
@@ -350,7 +380,7 @@ export class EngagementMusicEngine {
     if (this.isPlaying) {
       await this.pauseWithFadeOut(500);
     } else {
-      await this.playWithFadeIn(1000);
+      await this.playWithFadeIn(900);
     }
   }
 
@@ -385,39 +415,46 @@ export class EngagementMusicEngine {
     }
   }
 
+  /**
+   * Timer-based volume fade so background/unfocused browser tabs never freeze
+   * volume at 0 (unlike requestAnimationFrame).
+   */
   private fadeHtmlAudio(
     from: number,
     to: number,
     durationMs: number,
     onDone?: () => void
   ) {
+    this.cancelFade();
     if (!this.audioEl) return;
     const targetEl = this.audioEl;
+    const safeDuration = Math.max(50, durationMs);
     const start = performance.now();
-    const tick = (now: number) => {
-      if (this.audioEl !== targetEl) return;
-      const progress = Math.min(1, (now - start) / durationMs);
+
+    this.fadeTimer = window.setInterval(() => {
+      if (this.audioEl !== targetEl) {
+        this.cancelFade();
+        return;
+      }
+      const progress = Math.min(1, (performance.now() - start) / safeDuration);
       const eased = 1 - Math.pow(1 - progress, 2);
       targetEl.volume = Math.max(0, Math.min(1, from + (to - from) * eased));
-      if (progress < 1) {
-        this.fadeRaf = requestAnimationFrame(tick);
-      } else {
-        this.fadeRaf = null;
+      if (progress >= 1) {
+        this.cancelFade();
         onDone?.();
       }
-    };
-    this.fadeRaf = requestAnimationFrame(tick);
+    }, 30);
   }
 
   private cancelFade() {
-    if (this.fadeRaf !== null) {
-      cancelAnimationFrame(this.fadeRaf);
-      this.fadeRaf = null;
+    if (this.fadeTimer !== null) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
     }
   }
 
   private ensureAudioContext() {
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
@@ -544,21 +581,26 @@ export class EngagementMusicEngine {
     }
   }
 
+  private stopHtmlAudioOnly() {
+    this.activeExpectedUrl = '';
+    this.loadToken += 1;
+    if (this.audioEl) {
+      this.audioEl.pause();
+      this.audioEl.removeAttribute('src');
+      this.audioEl.load();
+    }
+  }
+
   private stopImmediate() {
     this.cancelFade();
     this.stopSynthScheduler();
-    this.detachAudioElement();
+    this.stopHtmlAudioOnly();
     this.isPlaying = false;
   }
 
   dispose() {
     this.stopImmediate();
-    for (const track of this.uploadedTracks) {
-      if (track.url.startsWith('blob:')) {
-        URL.revokeObjectURL(track.url);
-      }
-    }
-    if (this.ctx) {
+    if (this.ctx && this.ctx.state !== 'closed') {
       void this.ctx.close();
       this.ctx = null;
     }
