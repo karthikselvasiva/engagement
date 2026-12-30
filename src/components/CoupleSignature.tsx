@@ -25,14 +25,14 @@ export const CoupleSignature: React.FC<CoupleSignatureProps> = ({
             initial={{ clipPath: 'inset(0 100% 0 0)' }}
             animate={{ clipPath: 'inset(0 0% 0 0)' }}
             transition={{ duration: 1.15, ease: 'easeOut' }}
-            className="font-script text-gold-foil text-[clamp(1.65rem,3.3vw,2.75rem)] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+            className="font-script text-gold-foil text-[clamp(1.2rem,min(3.3vw,5.6dvh),2.7rem)] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
           >
             {GROOM_NAME}
           </motion.span>
 
           <span
             aria-label="and"
-            className="animate-heart-pulse inline-flex items-center justify-center text-[clamp(1rem,2vw,1.45rem)]"
+            className="animate-heart-pulse inline-flex items-center justify-center text-[clamp(0.85rem,min(2vw,3.5dvh),1.45rem)]"
           >
             ❤️
           </span>
@@ -41,7 +41,7 @@ export const CoupleSignature: React.FC<CoupleSignatureProps> = ({
             initial={{ clipPath: 'inset(0 100% 0 0)' }}
             animate={{ clipPath: 'inset(0 0% 0 0)' }}
             transition={{ duration: 1.25, delay: 0.2, ease: 'easeOut' }}
-            className="font-script text-gold-foil text-[clamp(1.65rem,3.3vw,2.75rem)] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+            className="font-script text-gold-foil text-[clamp(1.2rem,min(3.3vw,5.6dvh),2.7rem)] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
           >
             {BRIDE_NAME}
           </motion.span>
@@ -74,8 +74,8 @@ export const CoupleSignature: React.FC<CoupleSignatureProps> = ({
           transition={{ duration: 1.35, delay: 0.4, ease: [0.25, 1, 0.5, 1] }}
           className={`font-script text-gold-foil leading-none tracking-wide drop-shadow-[0_6px_28px_rgba(217,176,91,0.28)] ${
             isFinale
-              ? 'text-[clamp(2.4rem,6vw,5rem)]'
-              : 'text-[clamp(2.5rem,6.4vw,5.4rem)]'
+              ? 'text-[clamp(1.9rem,min(6vw,10dvh),5rem)]'
+              : 'text-[clamp(2rem,min(6.4vw,10.5dvh),5.4rem)]'
           }`}
         >
           {GROOM_NAME}
@@ -86,7 +86,7 @@ export const CoupleSignature: React.FC<CoupleSignatureProps> = ({
             initial={{ opacity: 0, scale: 0.7 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.75 }}
-            className="font-display text-[clamp(1.6rem,3.6vw,3rem)] italic text-blush-200 drop-shadow-[0_0_16px_rgba(247,215,221,0.6)]"
+            className="font-display text-[clamp(1.3rem,min(3.6vw,6dvh),3rem)] italic text-blush-200 drop-shadow-[0_0_16px_rgba(247,215,221,0.6)]"
           >
             &amp;
           </motion.span>
@@ -95,7 +95,7 @@ export const CoupleSignature: React.FC<CoupleSignatureProps> = ({
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.7 }}
-            className="animate-heart-pulse inline-flex items-center justify-center text-[clamp(1.5rem,3.4vw,2.6rem)]"
+            className="animate-heart-pulse inline-flex items-center justify-center text-[clamp(1.25rem,min(3.4vw,5.5dvh),2.6rem)]"
           >
             ❤️
           </motion.span>
@@ -107,8 +107,8 @@ export const CoupleSignature: React.FC<CoupleSignatureProps> = ({
           transition={{ duration: 1.45, delay: 0.65, ease: [0.25, 1, 0.5, 1] }}
           className={`font-script text-gold-foil leading-none tracking-wide drop-shadow-[0_6px_28px_rgba(217,176,91,0.28)] ${
             isFinale
-              ? 'text-[clamp(2.4rem,6vw,5rem)]'
-              : 'text-[clamp(2.5rem,6.4vw,5.4rem)]'
+              ? 'text-[clamp(1.9rem,min(6vw,10dvh),5rem)]'
+              : 'text-[clamp(2rem,min(6.4vw,10.5dvh),5.4rem)]'
           }`}
         >
           {BRIDE_NAME}

@@ -189,3 +189,21 @@ input[type='range'].luxury-slider::-moz-range-thumb {
   background: rgba(217, 176, 91, 0.35);
   border-radius: 999px;
 }
+
+/* Compact spacing & ornaments on short mobile landscape viewports (e.g. rotated phones in Chrome) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .floral-corner-svg {
+    height: 4.75rem !important;
+    width: 4.75rem !important;
+  }
+
+  .landscape-compact-shell {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+  }
+
+  .landscape-compact-gap {
+    margin-top: 0.45rem !important;
+    margin-bottom: 0.45rem !important;
+  }
+}

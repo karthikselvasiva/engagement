@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { CoupleSignature } from './CoupleSignature';
 import { FloralCorner, GoldenDivider } from './FloralOrnaments';
+import { useViewport } from '../hooks/useViewport';
 import type { MusicStateSnapshot } from '../services/musicEngine';
 import type {
   ChapterSlice,
@@ -189,6 +190,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   const currentPhoto = photos[currentIndex];
+  const viewport = useViewport();
 
   const toggleSlideshowPause = useCallback(() => {
     const nextPaused = !isPaused;
@@ -429,19 +431,52 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
     !interludeChapter &&
     (currentIndex === currentChapter?.startIndex || currentIndex % 3 === 0);
 
-  const isPortrait = dimensions ? dimensions.h > dimensions.w * 1.04 : false;
   const aspectRatio = dimensions ? dimensions.w / dimensions.h : 4 / 3;
 
   const kenBurnsActive = transitionStyle === 'kenBurns';
   const overallProgress = ((currentIndex + 1) / photos.length) * 100;
 
-  // Safe max heights leaving clean breathing room for Top HUD & Bottom Controls
-  const safeFrameMaxHeight = showCoupleOnThisFrame
-    ? 'calc(100dvh - 15rem)'
-    : 'calc(100dvh - 10.5rem)';
-  const safeInnerMaxHeight = showCoupleOnThisFrame
-    ? 'calc(100dvh - 17rem)'
-    : 'calc(100dvh - 12.5rem)';
+  // Dynamic orientation-aware frame sizing (adapts cleanly to Portrait/Landscape on Mobile, Tablet, Laptop, TV)
+  const outerPadPx = viewport.isShortLandscape
+    ? 10
+    : viewport.width < 640
+      ? 14
+      : 28;
+  const topReserve = controlsVisible
+    ? viewport.isShortLandscape
+      ? 48
+      : 68
+    : 12;
+  const bottomReserve = controlsVisible
+    ? viewport.isShortLandscape
+      ? 52
+      : 74
+    : 12;
+  const ribbonReserve = showCoupleOnThisFrame
+    ? viewport.isShortLandscape
+      ? 38
+      : 64
+    : 0;
+
+  const sideMargin = viewport.isShortLandscape
+    ? 28
+    : viewport.width < 640
+      ? 20
+      : 72;
+  const availW = Math.max(180, viewport.width - sideMargin - outerPadPx);
+  const availH = Math.max(
+    110,
+    viewport.height - topReserve - bottomReserve - ribbonReserve - outerPadPx - 10
+  );
+
+  let fittedW = availW;
+  let fittedH = fittedW / aspectRatio;
+  if (fittedH > availH) {
+    fittedH = availH;
+    fittedW = fittedH * aspectRatio;
+  }
+  fittedW = Math.round(fittedW);
+  fittedH = Math.round(fittedH);
 
   return (
     <section
@@ -514,24 +549,26 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.3 }}
             onClick={(e) => e.stopPropagation()}
-            className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4"
+            className={`pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] ${
+              viewport.isShortLandscape ? 'py-2' : 'py-2.5 sm:px-6 sm:py-4'
+            }`}
           >
-            <div className="luxury-glass pointer-events-auto flex min-w-0 max-w-[54vw] items-center gap-2 rounded-full px-3 py-1.5 sm:max-w-md sm:gap-2.5 sm:px-4 sm:py-2">
+            <div className="luxury-glass pointer-events-auto flex min-w-0 max-w-[50vw] items-center gap-1.5 rounded-full px-2.5 py-1 sm:max-w-md sm:gap-2.5 sm:px-4 sm:py-2">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-champagne-300" />
               <span className="truncate font-display text-xs font-semibold tracking-wide text-champagne-100 sm:text-base">
                 {currentChapter?.chapter.title || 'Engagement Celebration'}
               </span>
               <span className="shrink-0 text-champagne-300/50">|</span>
-              <span className="shrink-0 text-[0.7rem] tabular-nums tracking-wider text-champagne-200/85 sm:text-xs">
-                {currentIndex + 1} / {photos.length}
+              <span className="shrink-0 text-[0.68rem] tabular-nums tracking-wider text-champagne-200/85 sm:text-xs">
+                {currentIndex + 1}/{photos.length}
               </span>
             </div>
 
-            <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setChaptersDrawerOpen((o) => !o)}
-                className="luxury-glass flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-champagne-100 transition hover:border-champagne-300/60"
+                className="luxury-glass flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs text-champagne-100 transition hover:border-champagne-300/60 sm:h-9 sm:px-3"
                 title="Chapters"
               >
                 <BookOpen className="h-3.5 w-3.5 text-champagne-300" />
@@ -544,7 +581,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
                   setPresentationLockedHide(true);
                   setControlsVisible(false);
                 }}
-                className="luxury-glass flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-champagne-100 transition hover:border-champagne-300/60"
+                className="luxury-glass flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs text-champagne-100 transition hover:border-champagne-300/60 sm:h-9 sm:px-3"
                 title="Hide Controls for Projector/TV (Press H or Tap to restore)"
               >
                 <EyeOff className="h-3.5 w-3.5 text-champagne-300" />
@@ -554,17 +591,17 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="luxury-glass flex h-9 w-9 items-center justify-center rounded-full text-champagne-100 transition hover:border-champagne-300/60"
+                className="luxury-glass flex h-8 w-8 items-center justify-center rounded-full text-champagne-100 transition hover:border-champagne-300/60 sm:h-9 sm:w-9"
                 title="Settings"
                 aria-label="Open settings"
               >
-                <Settings2 className="h-4 w-4 text-champagne-300" />
+                <Settings2 className="h-3.5 w-3.5 text-champagne-300 sm:h-4 sm:w-4" />
               </button>
 
               <button
                 type="button"
                 onClick={onFinishSlideshow}
-                className="luxury-glass flex h-9 items-center gap-1.5 rounded-full px-3 text-xs text-blush-200 transition hover:border-rosegold-300/60"
+                className="luxury-glass flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs text-blush-200 transition hover:border-rosegold-300/60 sm:h-9 sm:px-3"
                 title="View Final Celebration Screen"
               >
                 <Flag className="h-3.5 w-3.5 text-rosegold-300" />
@@ -574,14 +611,14 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="luxury-glass flex h-9 w-9 items-center justify-center rounded-full text-champagne-100 transition hover:border-champagne-300/60"
+                className="luxury-glass flex h-8 w-8 items-center justify-center rounded-full text-champagne-100 transition hover:border-champagne-300/60 sm:h-9 sm:w-9"
                 title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
                 aria-label="Toggle Fullscreen"
               >
                 {isFullscreen ? (
-                  <Minimize2 className="h-4 w-4 text-champagne-300" />
+                  <Minimize2 className="h-3.5 w-3.5 text-champagne-300 sm:h-4 sm:w-4" />
                 ) : (
-                  <Maximize2 className="h-4 w-4 text-champagne-300" />
+                  <Maximize2 className="h-3.5 w-3.5 text-champagne-300 sm:h-4 sm:w-4" />
                 )}
               </button>
             </div>
@@ -602,63 +639,59 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
             animate="animate"
             exit="exit"
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 flex flex-col items-center justify-center px-3 pb-20 pt-16 sm:px-8 sm:pb-24 sm:pt-20 lg:px-14"
+            className="absolute inset-0 flex flex-col items-center justify-center px-2 sm:px-6"
+            style={{
+              paddingTop: topReserve,
+              paddingBottom: bottomReserve,
+            }}
           >
             {/* Adaptive Luxury Frame */}
             <div
-              className={`relative flex items-center justify-center rounded-2xl p-2 transition-all duration-500 sm:rounded-[26px] sm:p-3.5 lg:p-4 ${frameTheme.outerClass}`}
+              className={`relative flex items-center justify-center rounded-xl transition-all duration-300 sm:rounded-[24px] ${frameTheme.outerClass}`}
               style={{
-                maxWidth: isPortrait ? 'min(88vw, 720px)' : 'min(92vw, 1460px)',
-                maxHeight: safeFrameMaxHeight,
+                padding: outerPadPx / 2,
               }}
             >
               {/* Delicate metallic corner brackets */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 border-l border-t border-champagne-200/70 sm:left-3.5 sm:top-3.5 sm:h-4 sm:w-4"
+                className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 border-l border-t border-champagne-200/70 sm:left-3.5 sm:top-3.5 sm:h-4 sm:w-4"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 border-r border-t border-champagne-200/70 sm:right-3.5 sm:top-3.5 sm:h-4 sm:w-4"
+                className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 border-r border-t border-champagne-200/70 sm:right-3.5 sm:top-3.5 sm:h-4 sm:w-4"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b border-l border-champagne-200/70 sm:bottom-3.5 sm:left-3.5 sm:h-4 sm:w-4"
+                className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-champagne-200/70 sm:bottom-3.5 sm:left-3.5 sm:h-4 sm:w-4"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b border-r border-champagne-200/70 sm:bottom-3.5 sm:right-3.5 sm:h-4 sm:w-4"
+                className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b border-r border-champagne-200/70 sm:bottom-3.5 sm:right-3.5 sm:h-4 sm:w-4"
               />
 
-              {/* Inner gallery mat */}
+              {/* Inner gallery mat sized dynamically to exact viewport & orientation */}
               <div
-                className={`relative flex items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl ${frameTheme.innerClass}`}
+                className={`relative flex items-center justify-center overflow-hidden rounded-lg sm:rounded-2xl ${frameTheme.innerClass}`}
                 style={{
-                  aspectRatio: dimensions
-                    ? `${dimensions.w} / ${dimensions.h}`
-                    : undefined,
-                  maxHeight: safeInnerMaxHeight,
-                  maxWidth: isPortrait
-                    ? 'min(84vw, 680px)'
-                    : 'min(88vw, 1420px)',
-                  minWidth: dimensions ? undefined : 'min(70vw, 480px)',
-                  minHeight: dimensions ? undefined : 'min(44dvh, 320px)',
+                  width: fittedW,
+                  height: fittedH,
                 }}
               >
                 {/* Graceful loading shimmer */}
                 {!imageLoaded && !imageFailedAll && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-velvet-950/90 p-6">
-                    <Loader2 className="h-7 w-7 animate-spin text-champagne-300" />
-                    <span className="font-display text-sm italic tracking-wider text-champagne-200/80">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-velvet-950/90 p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-champagne-300 sm:h-7 sm:w-7" />
+                    <span className="font-display text-xs italic tracking-wider text-champagne-200/80 sm:text-sm">
                       Unveiling moment…
                     </span>
                   </div>
                 )}
 
                 {imageFailedAll ? (
-                  <div className="flex flex-col items-center justify-center gap-2 px-8 py-12 text-center">
-                    <Sparkles className="h-6 w-6 text-champagne-300/70" />
-                    <p className="font-display text-lg italic text-champagne-100">
+                  <div className="flex flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+                    <Sparkles className="h-5 w-5 text-champagne-300/70" />
+                    <p className="font-display text-base italic text-champagne-100 sm:text-lg">
                       {currentPhoto.name}
                     </p>
                     <p className="text-xs text-champagne-200/65">
@@ -688,16 +721,9 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
                       duration: settings.slideDurationMs / 1000 + 0.6,
                       ease: 'easeInOut',
                     }}
-                    className={`block h-full w-full max-h-full max-w-full object-contain transition-opacity duration-300 ${
+                    className={`block h-full w-full object-contain transition-opacity duration-300 ${
                       imageLoaded ? 'opacity-100' : 'opacity-0'
                     }`}
-                    style={{
-                      maxHeight: safeInnerMaxHeight,
-                      maxWidth: isPortrait
-                        ? 'min(84vw, 680px)'
-                        : 'min(88vw, 1420px)',
-                      aspectRatio: dimensions ? `${aspectRatio}` : undefined,
-                    }}
                   />
                 )}
               </div>
@@ -706,7 +732,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
             {/* Groom & Bride Ribbon positioned cleanly BELOW frame */}
             <AnimatePresence>
               {showCoupleOnThisFrame && (
-                <div className="mt-2 sm:mt-3">
+                <div className={viewport.isShortLandscape ? 'mt-1' : 'mt-2 sm:mt-3'}>
                   <CoupleSignature variant="ribbon" />
                 </div>
               )}
@@ -756,7 +782,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
             exit={{ opacity: 0, x: 24 }}
             transition={{ duration: 0.25 }}
             onClick={(e) => e.stopPropagation()}
-            className="luxury-glass luxury-scroll absolute right-3 top-16 z-50 max-h-[68dvh] w-[min(90vw,340px)] overflow-y-auto rounded-2xl p-4 sm:right-6 sm:top-20"
+            className="luxury-glass luxury-scroll absolute right-3 top-14 z-50 max-h-[70dvh] w-[min(90vw,340px)] overflow-y-auto rounded-2xl p-3.5 sm:right-6 sm:top-16 sm:p-4"
           >
             <div className="mb-3 flex items-center justify-between border-b border-champagne-300/20 pb-2">
               <span className="font-display text-lg font-semibold text-champagne-100">
@@ -807,32 +833,36 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
       {/* Bottom Floating Control Pill (centered inside static inset-x-0 flex wrapper so Framer Motion y-translate never shifts it horizontally) */}
       <AnimatePresence>
         {controlsVisible && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-5">
+          <div
+            className={`pointer-events-none absolute inset-x-0 z-40 flex justify-center px-2 pb-[env(safe-area-inset-bottom)] ${
+              viewport.isShortLandscape ? 'bottom-1.5' : 'bottom-3 sm:bottom-5'
+            }`}
+          >
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 14 }}
               transition={{ duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
-              className="pointer-events-auto"
+              className="pointer-events-auto max-w-[calc(100vw-1rem)]"
             >
-              <div className="luxury-glass flex items-center justify-center gap-1 rounded-full px-2.5 py-1.5 sm:gap-2 sm:px-4 sm:py-2">
+              <div className="luxury-glass flex items-center justify-center gap-0.5 rounded-full px-2 py-1 sm:gap-2 sm:px-4 sm:py-2">
                 {/* Slideshow transport */}
                 <button
                   type="button"
                   onClick={goToPrev}
                   disabled={currentIndex === 0}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-champagne-100 transition hover:bg-champagne-300/15 disabled:opacity-35"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-champagne-100 transition hover:bg-champagne-300/15 disabled:opacity-35 sm:h-9 sm:w-9"
                   title="Previous Photo (Left Arrow)"
                   aria-label="Previous photo"
                 >
-                  <ChevronLeft className="h-5 w-5" />
+                  <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                 </button>
 
                 <button
                   type="button"
                   onClick={toggleSlideshowPause}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8CC8C] to-[#C9983B] text-velvet-950 shadow-[0_0_18px_rgba(217,176,91,0.45)] transition hover:scale-105"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8CC8C] to-[#C9983B] text-velvet-950 shadow-[0_0_18px_rgba(217,176,91,0.45)] transition hover:scale-105 sm:h-10 sm:w-10"
                   title={
                     isPaused
                       ? 'Resume Slideshow (Space)'

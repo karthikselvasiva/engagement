@@ -24,7 +24,7 @@ export const FloralCorner: React.FC<FloralCornerProps> = ({
     >
       <motion.svg
         viewBox="0 0 260 260"
-        className="h-28 w-28 opacity-75 sm:h-40 sm:w-40 md:h-48 md:w-48 lg:h-56 lg:w-56"
+        className="floral-corner-svg h-24 w-24 opacity-75 sm:h-36 sm:w-36 md:h-44 md:w-44 lg:h-52 lg:w-52"
         initial={{ opacity: 0, scale: 0.92 }}
         animate={{ opacity: 0.78, scale: 1 }}
         transition={{ duration: 1.4, ease: 'easeOut' }}

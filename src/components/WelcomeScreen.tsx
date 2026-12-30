@@ -39,7 +39,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const canStart = !driveState.loading && photoCount > 0;
 
   return (
-    <section className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top,_#341823_0%,_#1B0C12_52%,_#0F060A_100%)] px-4 py-8 sm:px-8">
+    <section className="landscape-compact-shell luxury-scroll relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_#341823_0%,_#1B0C12_52%,_#0F060A_100%)] px-4 py-6 sm:px-8">
       {/* Warm champagne & blush ambient spotlights */}
       <div
         aria-hidden="true"
@@ -84,16 +84,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       </motion.div>
 
       {/* Main invitation crest & content */}
-      <div className="relative z-20 flex max-w-4xl flex-col items-center text-center">
+      <div className="relative z-20 my-auto flex max-w-4xl flex-col items-center text-center">
         {/* Delicate ornamental crest */}
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: 'easeOut' }}
-          className="mb-4 inline-flex items-center gap-2 rounded-full border border-champagne-300/35 bg-velvet-900/55 px-4 py-1.5 backdrop-blur-md sm:mb-6"
+          className="landscape-compact-gap mb-3 inline-flex items-center gap-2 rounded-full border border-champagne-300/35 bg-velvet-900/55 px-4 py-1.5 backdrop-blur-md sm:mb-5"
         >
           <Sparkles className="h-3.5 w-3.5 text-champagne-300" />
-          <span className="font-sans text-[0.68rem] uppercase tracking-[0.28em] text-champagne-200 sm:text-xs">
+          <span className="font-sans text-[0.65rem] uppercase tracking-[0.26em] text-champagne-200 sm:text-xs">
             A Luxury Cinematic Presentation
           </span>
           <Sparkles className="h-3.5 w-3.5 text-champagne-300" />
@@ -104,12 +104,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.2, ease: 'easeOut' }}
-          className="font-display text-[clamp(1.25rem,3vw,2.1rem)] font-medium italic tracking-wide text-blush-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
+          className="font-display text-[clamp(1.05rem,min(3vw,4.5dvh),2.1rem)] font-medium italic tracking-wide text-blush-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
         >
           &ldquo;Two Hearts, One Beautiful Beginning&rdquo;
         </motion.p>
 
-        <GoldenDivider className="my-4 sm:my-5" />
+        <GoldenDivider className="landscape-compact-gap my-3 sm:my-5" />
 
         {/* Couple Names with gold-foil brush reveal */}
         <CoupleSignature variant="hero" separator="heart" />
@@ -119,7 +119,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 1.05, ease: 'easeOut' }}
-          className="mt-5 font-display text-[clamp(1.2rem,2.7vw,2rem)] font-semibold uppercase tracking-[0.26em] text-champagne-100/95 sm:mt-6"
+          className="landscape-compact-gap mt-4 font-display text-[clamp(1rem,min(2.7vw,4dvh),2rem)] font-semibold uppercase tracking-[0.24em] text-champagne-100/95 sm:mt-6"
         >
           Engagement Celebration
         </motion.h1>
@@ -182,13 +182,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 1.35 }}
-          className="mt-7 sm:mt-9"
+          className="landscape-compact-gap mt-5 sm:mt-8"
         >
           <button
             type="button"
             disabled={!canStart}
             onClick={onStartSlideshow}
-            className="group relative inline-flex items-center gap-3.5 overflow-hidden rounded-full border border-champagne-200/70 bg-gradient-to-r from-[#C9983B] via-[#E8CC8C] to-[#CA8B84] px-8 py-4 font-display text-[clamp(1.1rem,2vw,1.4rem)] font-semibold tracking-[0.12em] text-velvet-950 shadow-[0_12px_42px_rgba(217,176,91,0.38)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_16px_54px_rgba(232,204,140,0.58)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-11 sm:py-[18px]"
+            className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-champagne-200/70 bg-gradient-to-r from-[#C9983B] via-[#E8CC8C] to-[#CA8B84] px-7 py-3 font-display text-[clamp(0.95rem,min(2vw,3.8dvh),1.35rem)] font-semibold tracking-[0.12em] text-velvet-950 shadow-[0_12px_42px_rgba(217,176,91,0.38)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_16px_54px_rgba(232,204,140,0.58)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-11 sm:py-[16px]"
           >
             {/* Light sweep effect */}
             <span
