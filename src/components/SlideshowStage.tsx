@@ -14,12 +14,14 @@ import {
   Pause,
   Play,
   Settings2,
+  SkipForward,
   Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { CoupleSignature } from './CoupleSignature';
 import { FloralCorner, GoldenDivider } from './FloralOrnaments';
+import type { MusicStateSnapshot } from '../services/musicEngine';
 import type {
   ChapterSlice,
   DrivePhoto,
@@ -33,12 +35,10 @@ interface SlideshowStageProps {
   chapters: ChapterSlice[];
   settings: SlideshowSettings;
   isFullscreen: boolean;
-  musicState: {
-    isPlaying: boolean;
-    isMuted: boolean;
-    volume: number;
-  };
+  musicState: MusicStateSnapshot;
   onToggleMusicPlay: () => void;
+  onSetMusicPlaying: (playing: boolean) => void;
+  onNextTrack: () => void;
   onToggleMute: () => void;
   onChangeVolume: (vol: number) => void;
   onToggleFullscreen: () => void;
@@ -156,6 +156,8 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
   isFullscreen,
   musicState,
   onToggleMusicPlay,
+  onSetMusicPlaying,
+  onNextTrack,
   onToggleMute,
   onChangeVolume,
   onToggleFullscreen,
@@ -187,6 +189,13 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   const currentPhoto = photos[currentIndex];
+
+  const toggleSlideshowPause = useCallback(() => {
+    const nextPaused = !isPaused;
+    setIsPaused(nextPaused);
+    onSetMusicPlaying(!nextPaused);
+    setControlsVisible(true);
+  }, [isPaused, onSetMusicPlaying]);
 
   const currentChapter = useMemo(() => {
     return (
@@ -349,8 +358,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
 
       if (e.code === 'Space') {
         e.preventDefault();
-        setIsPaused((p) => !p);
-        setControlsVisible(true);
+        toggleSlideshowPause();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         goToNext();
@@ -377,7 +385,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToNext, goToPrev, onToggleFullscreen, onToggleMute]);
+  }, [goToNext, goToPrev, onToggleFullscreen, onToggleMute, toggleSlideshowPause]);
 
   if (!currentPhoto) return null;
 
@@ -823,7 +831,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setIsPaused((p) => !p)}
+                  onClick={toggleSlideshowPause}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8CC8C] to-[#C9983B] text-velvet-950 shadow-[0_0_18px_rgba(217,176,91,0.45)] transition hover:scale-105"
                   title={
                     isPaused
@@ -863,7 +871,11 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
                       ? 'text-champagne-100'
                       : 'text-champagne-200/60'
                   }`}
-                  title={musicState.isPlaying ? 'Pause Music' : 'Play Music'}
+                  title={
+                    musicState.playlist.length > 1
+                      ? `${musicState.isPlaying ? 'Pause' : 'Play'} Music (${musicState.currentTrackIndex + 1}/${musicState.playlist.length}: ${musicState.currentTrackTitle})`
+                      : `${musicState.isPlaying ? 'Pause' : 'Play'} Music (${musicState.currentTrackTitle})`
+                  }
                   aria-label={musicState.isPlaying ? 'Pause Music' : 'Play Music'}
                 >
                   <Music2
@@ -874,9 +886,25 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
                     }`}
                   />
                   <span className="hidden sm:inline">
-                    {musicState.isPlaying ? 'Music On' : 'Music Off'}
+                    {musicState.isPlaying
+                      ? musicState.playlist.length > 1
+                        ? `Song ${musicState.currentTrackIndex + 1}/${musicState.playlist.length}`
+                        : 'Music On'
+                      : 'Music Off'}
                   </span>
                 </button>
+
+                {musicState.playlist.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={onNextTrack}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-champagne-100 transition hover:bg-champagne-300/15"
+                    title="Next Song"
+                    aria-label="Next song"
+                  >
+                    <SkipForward className="h-3.5 w-3.5 text-champagne-300" />
+                  </button>
+                )}
 
                 <button
                   type="button"

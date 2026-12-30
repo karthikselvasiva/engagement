@@ -1,5 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 interface DriveApiFile {
@@ -238,12 +240,73 @@ function googleDriveApiProxyPlugin(serverApiKey: string): Plugin {
   };
 }
 
+function localMusicPlaylistPlugin(): Plugin {
+  const virtualId = 'virtual:local-music';
+  const resolvedVirtualId = '\0' + virtualId;
+  const audioExtRe = /\.(mp3|m4a|wav|ogg|aac|flac)$/i;
+
+  function scanMusicFolder() {
+    const musicDir = path.resolve(process.cwd(), 'public', 'music');
+    if (!fs.existsSync(musicDir)) return [];
+
+    const files = fs
+      .readdirSync(musicDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && audioExtRe.test(entry.name))
+      .map((entry) => entry.name)
+      .sort((a, b) => naturalCompare(a, b));
+
+    return files.map((fileName) => {
+      const title = fileName.replace(audioExtRe, '').replace(/[-_]+/g, ' ').trim();
+      return {
+        title: title || fileName,
+        fileName,
+        url: `/music/${encodeURIComponent(fileName)}`,
+      };
+    });
+  }
+
+  return {
+    name: 'local-music-playlist',
+    resolveId(id) {
+      if (id === virtualId) return resolvedVirtualId;
+    },
+    load(id) {
+      if (id === resolvedVirtualId) {
+        const tracks = scanMusicFolder();
+        return `export const LOCAL_MUSIC_PLAYLIST = ${JSON.stringify(tracks)};`;
+      }
+    },
+    configureServer(server) {
+      const musicDir = path.resolve(process.cwd(), 'public', 'music');
+      if (fs.existsSync(musicDir)) {
+        server.watcher.add(musicDir);
+        const normalizedMusicDir = musicDir.toLowerCase();
+        const invalidate = (filePath: string) => {
+          if (filePath.toLowerCase().startsWith(normalizedMusicDir)) {
+            const mod = server.moduleGraph.getModuleById(resolvedVirtualId);
+            if (mod) {
+              server.moduleGraph.invalidateModule(mod);
+            }
+            server.ws.send({ type: 'full-reload' });
+          }
+        };
+        server.watcher.on('add', invalidate);
+        server.watcher.on('unlink', invalidate);
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const serverApiKey =
     env.GOOGLE_DRIVE_API_KEY || process.env.GOOGLE_DRIVE_API_KEY || '';
 
   return {
-    plugins: [react(), googleDriveApiProxyPlugin(serverApiKey)],
+    plugins: [
+      react(),
+      googleDriveApiProxyPlugin(serverApiKey),
+      localMusicPlaylistPlugin(),
+    ],
   };
 });

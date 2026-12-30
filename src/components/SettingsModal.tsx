@@ -13,28 +13,35 @@ import {
 import {
   DEFAULT_DRIVE_FOLDER_URL,
   MUSIC_FILE_PLACEHOLDER,
-  isConfiguredMusicUrl,
 } from '../config/slideshowConfig';
+import type {
+  MusicStateSnapshot,
+  MusicTrack,
+} from '../services/musicEngine';
 import type { DriveLoadResult, SlideshowSettings } from '../types/slideshow';
 
 interface SettingsModalProps {
   open: boolean;
   settings: SlideshowSettings;
   driveResult: DriveLoadResult | null;
-  musicMode: 'custom-url' | 'ambient-synth';
-  musicError: string | null;
+  musicState: MusicStateSnapshot;
   onClose: () => void;
   onApplySettings: (next: SlideshowSettings, reloadDrive: boolean) => void;
+  onUploadTracks: (tracks: MusicTrack[]) => void;
+  onClearUploadedTracks: () => void;
+  onSelectTrack: (index: number) => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   settings,
   driveResult,
-  musicMode,
-  musicError,
+  musicState,
   onClose,
   onApplySettings,
+  onUploadTracks,
+  onClearUploadedTracks,
+  onSelectTrack,
 }) => {
   const [draft, setDraft] = useState<SlideshowSettings>(settings);
 
@@ -44,11 +51,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [open, settings]);
 
-  const handleLocalAudioFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    setDraft((prev) => ({ ...prev, musicUrl: objectUrl }));
+  const handleLocalAudioFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const uploaded: MusicTrack[] = Array.from(fileList).map((file) => ({
+      title: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim(),
+      url: URL.createObjectURL(file),
+    }));
+    onUploadTracks(uploaded);
+    e.target.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -196,18 +208,95 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="flex items-center gap-2 text-champagne-200">
                     <Music className="h-4 w-4 text-champagne-300" />
                     <h3 className="font-display text-lg font-semibold">
-                      Background Music
+                      Background Music Playlist (Continuous Loop)
                     </h3>
                   </div>
                   <span className="rounded-full border border-champagne-300/30 bg-champagne-400/10 px-2.5 py-0.5 text-[0.7rem] text-champagne-200">
-                    {musicMode === 'custom-url' && isConfiguredMusicUrl(draft.musicUrl)
-                      ? 'Custom Audio Track Active'
-                      : 'Built-In Romantic Piano & Strings'}
+                    {musicState.mode === 'uploaded-files'
+                      ? `Uploaded (${musicState.playlist.length} songs)`
+                      : musicState.mode === 'local-folder'
+                        ? `Folder Playlist (${musicState.playlist.length} songs)`
+                        : musicState.mode === 'custom-url'
+                          ? 'Custom Audio URL'
+                          : 'Built-In Romantic Piano & Strings'}
                   </span>
                 </div>
 
-                <label className="block text-xs font-medium text-champagne-200/90">
-                  Royalty-Free or Licensed Music URL (.mp3, .m4a, .wav)
+                <p className="mb-3 text-[0.72rem] leading-relaxed text-champagne-200/75">
+                  Drop any number of <code className="text-champagne-100">.mp3</code>,{' '}
+                  <code className="text-champagne-100">.m4a</code>, or{' '}
+                  <code className="text-champagne-100">.wav</code> songs into{' '}
+                  <code className="text-champagne-100">public/music/</code> (for local &amp;
+                  Vercel deployment), or upload multiple songs below. All songs play one after
+                  another and loop continuously.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-champagne-300/40 bg-champagne-400/15 px-3.5 py-2 text-xs font-medium text-champagne-100 transition hover:border-champagne-300/70">
+                    <Upload className="h-3.5 w-3.5 text-champagne-300" />
+                    <span>Upload Songs (Multiple)</span>
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      multiple
+                      onChange={handleLocalAudioFiles}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {musicState.mode === 'uploaded-files' && (
+                    <button
+                      type="button"
+                      onClick={onClearUploadedTracks}
+                      className="rounded-xl border border-rosegold-300/35 px-3 py-2 text-xs text-blush-200 hover:bg-rosegold-400/15"
+                    >
+                      Clear Uploaded Songs
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearUploadedTracks();
+                      setDraft({ ...draft, musicUrl: MUSIC_FILE_PLACEHOLDER });
+                    }}
+                    className="rounded-xl border border-champagne-300/20 px-3 py-2 text-xs text-champagne-200/80 hover:text-white"
+                  >
+                    Reset to Folder / Instrumental
+                  </button>
+                </div>
+
+                {musicState.playlist.length > 0 && (
+                  <div className="luxury-scroll mt-3 max-h-32 space-y-1.5 overflow-y-auto rounded-xl border border-champagne-300/15 bg-velvet-900/60 p-2.5">
+                    {musicState.playlist.map((track, idx) => {
+                      const active = idx === musicState.currentTrackIndex;
+                      return (
+                        <button
+                          key={`${track.url}-${idx}`}
+                          type="button"
+                          onClick={() => onSelectTrack(idx)}
+                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                            active
+                              ? 'bg-champagne-400/20 text-champagne-100'
+                              : 'text-champagne-200/75 hover:bg-champagne-300/10'
+                          }`}
+                        >
+                          <span className="truncate">
+                            {idx + 1}. {track.title}
+                          </span>
+                          {active && (
+                            <span className="ml-2 shrink-0 text-[0.65rem] uppercase tracking-wider text-champagne-300">
+                              {musicState.isPlaying ? 'Playing' : 'Selected'}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <label className="mt-3.5 block text-xs font-medium text-champagne-200/90">
+                  Or Single Music URL (.mp3, .m4a, .wav)
                 </label>
                 <input
                   type="text"
@@ -217,30 +306,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className="mt-1.5 w-full rounded-xl border border-champagne-300/25 bg-velvet-900/90 px-3.5 py-2 text-xs text-ivory-50 placeholder:text-champagne-200/40 focus:border-champagne-300 focus:outline-none sm:text-sm"
                 />
 
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-champagne-300/30 bg-velvet-900/80 px-3.5 py-2 text-xs text-champagne-100 transition hover:border-champagne-300/60">
-                    <Upload className="h-3.5 w-3.5 text-champagne-300" />
-                    <span>Choose Local Audio File</span>
-                    <input
-                      type="file"
-                      accept="audio/*"
-                      onChange={handleLocalAudioFile}
-                      className="hidden"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraft({ ...draft, musicUrl: MUSIC_FILE_PLACEHOLDER })
-                    }
-                    className="rounded-xl border border-champagne-300/20 px-3 py-2 text-xs text-champagne-200/80 hover:text-white"
-                  >
-                    Use Built-In Instrumental
-                  </button>
-                </div>
-
-                {musicError && (
-                  <p className="mt-2 text-xs text-rosegold-200">{musicError}</p>
+                {musicState.error && (
+                  <p className="mt-2 text-xs text-rosegold-200">{musicState.error}</p>
                 )}
               </div>
 

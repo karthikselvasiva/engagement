@@ -12,7 +12,8 @@ import {
 import { DriveApiError, loadDrivePhotos } from './services/googleDrive';
 import {
   EngagementMusicEngine,
-  type MusicSourceMode,
+  type MusicStateSnapshot,
+  type MusicTrack,
 } from './services/musicEngine';
 import type {
   DriveLoadResult,
@@ -55,13 +56,9 @@ export function App() {
     musicEngineRef.current = new EngagementMusicEngine();
   }
 
-  const [musicState, setMusicState] = useState<{
-    isPlaying: boolean;
-    isMuted: boolean;
-    volume: number;
-    mode: MusicSourceMode;
-    error: string | null;
-  }>(() => musicEngineRef.current!.getSnapshot());
+  const [musicState, setMusicState] = useState<MusicStateSnapshot>(() =>
+    musicEngineRef.current!.getSnapshot()
+  );
 
   // Subscribe to music engine & sync music URL
   useEffect(() => {
@@ -176,6 +173,14 @@ export function App() {
     [fetchPhotos]
   );
 
+  const handleUploadTracks = useCallback((tracks: MusicTrack[]) => {
+    musicEngineRef.current?.setUploadedTracks(tracks);
+  }, []);
+
+  const handleClearUploadedTracks = useCallback(() => {
+    musicEngineRef.current?.clearUploadedTracks();
+  }, []);
+
   const photos = driveState.result?.photos ?? [];
   const chapters = driveState.result?.chapters ?? [];
 
@@ -223,6 +228,14 @@ export function App() {
               isFullscreen={isFullscreen}
               musicState={musicState}
               onToggleMusicPlay={() => void musicEngineRef.current?.togglePlay()}
+              onSetMusicPlaying={(playing) => {
+                if (playing) {
+                  void musicEngineRef.current?.playWithFadeIn(900);
+                } else {
+                  void musicEngineRef.current?.pauseWithFadeOut(500);
+                }
+              }}
+              onNextTrack={() => musicEngineRef.current?.nextTrack()}
               onToggleMute={() => musicEngineRef.current?.toggleMute()}
               onChangeVolume={(vol) => musicEngineRef.current?.setVolume(vol)}
               onToggleFullscreen={toggleFullscreen}
@@ -244,7 +257,10 @@ export function App() {
             <FinaleScreen
               totalPhotos={photos.length}
               onReplay={handleReplay}
-              onReturnWelcome={() => setStage('welcome')}
+              onReturnWelcome={() => {
+                void musicEngineRef.current?.pauseWithFadeOut(600);
+                setStage('welcome');
+              }}
             />
           </motion.div>
         )}
@@ -254,10 +270,12 @@ export function App() {
         open={settingsOpen}
         settings={settings}
         driveResult={driveState.result}
-        musicMode={musicState.mode}
-        musicError={musicState.error}
+        musicState={musicState}
         onClose={() => setSettingsOpen(false)}
         onApplySettings={handleApplySettings}
+        onUploadTracks={handleUploadTracks}
+        onClearUploadedTracks={handleClearUploadedTracks}
+        onSelectTrack={(index) => musicEngineRef.current?.selectTrack(index)}
       />
     </main>
   );
