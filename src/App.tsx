@@ -4,6 +4,7 @@ import { AmbientParticles } from './components/AmbientParticles';
 import { FinaleScreen } from './components/FinaleScreen';
 import { SettingsModal } from './components/SettingsModal';
 import { SlideshowStage } from './components/SlideshowStage';
+import { VideoExportModal } from './components/VideoExportModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import {
   DEFAULT_SETTINGS,
@@ -37,6 +38,7 @@ export function App() {
   const [slideshowRunKey, setSlideshowRunKey] = useState(0);
   const [settings, setSettings] = useState<SlideshowSettings>(loadInitialSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [videoExportOpen, setVideoExportOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [driveState, setDriveState] = useState<{
@@ -206,6 +208,10 @@ export function App() {
               isFullscreen={isFullscreen}
               onStartSlideshow={handleStartSlideshow}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenVideoExport={() => {
+                void musicEngineRef.current?.pauseWithFadeOut(400);
+                setVideoExportOpen(true);
+              }}
               onToggleFullscreen={toggleFullscreen}
               onRetryDrive={() => void fetchPhotos(settings)}
             />
@@ -240,6 +246,10 @@ export function App() {
               onChangeVolume={(vol) => musicEngineRef.current?.setVolume(vol)}
               onToggleFullscreen={toggleFullscreen}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenVideoExport={() => {
+                void musicEngineRef.current?.pauseWithFadeOut(400);
+                setVideoExportOpen(true);
+              }}
               onFinishSlideshow={() => setStage('finale')}
             />
           </motion.div>
@@ -257,6 +267,10 @@ export function App() {
             <FinaleScreen
               totalPhotos={photos.length}
               onReplay={handleReplay}
+              onOpenVideoExport={() => {
+                void musicEngineRef.current?.pauseWithFadeOut(400);
+                setVideoExportOpen(true);
+              }}
               onReturnWelcome={() => {
                 void musicEngineRef.current?.pauseWithFadeOut(600);
                 setStage('welcome');
@@ -276,6 +290,15 @@ export function App() {
         onUploadTracks={handleUploadTracks}
         onClearUploadedTracks={handleClearUploadedTracks}
         onSelectTrack={(index) => musicEngineRef.current?.selectTrack(index)}
+      />
+
+      <VideoExportModal
+        open={videoExportOpen}
+        photos={photos}
+        chapters={chapters}
+        musicState={musicState}
+        showCoupleOverlay={settings.showCoupleOverlay}
+        onClose={() => setVideoExportOpen(false)}
       />
     </main>
   );

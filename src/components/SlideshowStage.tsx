@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
   Flag,
@@ -44,6 +45,7 @@ interface SlideshowStageProps {
   onChangeVolume: (vol: number) => void;
   onToggleFullscreen: () => void;
   onOpenSettings: () => void;
+  onOpenVideoExport: () => void;
   onFinishSlideshow: () => void;
 }
 
@@ -163,6 +165,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
   onChangeVolume,
   onToggleFullscreen,
   onOpenSettings,
+  onOpenVideoExport,
   onFinishSlideshow,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -586,6 +589,20 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
               >
                 <EyeOff className="h-3.5 w-3.5 text-champagne-300" />
                 <span className="hidden lg:inline">Presentation Mode</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPaused(true);
+                  onOpenVideoExport();
+                }}
+                className="luxury-glass flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs text-champagne-100 transition hover:border-champagne-300/60 sm:h-9 sm:px-3"
+                title="Download Full Slideshow Video With Music"
+                aria-label="Download slideshow video"
+              >
+                <Download className="h-3.5 w-3.5 text-champagne-300" />
+                <span className="hidden md:inline">Video</span>
               </button>
 
               <button

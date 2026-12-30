@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
+  Download,
   Loader2,
   Maximize2,
   Music,
@@ -23,6 +24,7 @@ interface WelcomeScreenProps {
   isFullscreen: boolean;
   onStartSlideshow: () => void;
   onOpenSettings: () => void;
+  onOpenVideoExport: () => void;
   onToggleFullscreen: () => void;
   onRetryDrive: () => void;
 }
@@ -32,6 +34,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   isFullscreen,
   onStartSlideshow,
   onOpenSettings,
+  onOpenVideoExport,
   onToggleFullscreen,
   onRetryDrive,
 }) => {
@@ -63,6 +66,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         transition={{ duration: 0.9, delay: 0.4 }}
         className="absolute right-4 top-4 z-30 flex items-center gap-2 sm:right-6 sm:top-6"
       >
+        {photoCount > 0 && (
+          <button
+            type="button"
+            onClick={onOpenVideoExport}
+            className="luxury-glass flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium tracking-wide text-champagne-100 transition hover:border-champagne-300/60 hover:text-white sm:px-3.5 sm:text-sm"
+            title="Download Full Slideshow Video With Music"
+          >
+            <Download className="h-4 w-4 text-champagne-300" />
+            <span className="hidden sm:inline">Download Video</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onOpenSettings}

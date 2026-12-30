@@ -1,18 +1,20 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Home, RotateCcw, Sparkles } from 'lucide-react';
+import { Download, Home, RotateCcw, Sparkles } from 'lucide-react';
 import { CoupleSignature } from './CoupleSignature';
 import { FloralCorner, GoldenDivider } from './FloralOrnaments';
 
 interface FinaleScreenProps {
   totalPhotos: number;
   onReplay: () => void;
+  onOpenVideoExport: () => void;
   onReturnWelcome: () => void;
 }
 
 export const FinaleScreen: React.FC<FinaleScreenProps> = ({
   totalPhotos,
   onReplay,
+  onOpenVideoExport,
   onReturnWelcome,
 }) => {
   return (
@@ -94,6 +96,15 @@ export const FinaleScreen: React.FC<FinaleScreenProps> = ({
           >
             <RotateCcw className="h-4 w-4 transition-transform duration-500 group-hover:-rotate-180" />
             <span>Replay Slideshow</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenVideoExport}
+            className="luxury-glass inline-flex items-center gap-2 rounded-full px-5 py-3 font-sans text-xs font-medium uppercase tracking-[0.16em] text-champagne-100 transition hover:border-champagne-300/60 hover:text-white sm:px-6 sm:py-3.5 sm:text-sm"
+          >
+            <Download className="h-4 w-4 text-champagne-300" />
+            <span>Download Video</span>
           </button>
 
           <button
