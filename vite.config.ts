@@ -337,6 +337,11 @@ export default defineConfig(({ mode }) => {
     env.GOOGLE_DRIVE_API_KEY || process.env.GOOGLE_DRIVE_API_KEY || '';
 
   return {
+    server: {
+      watch: {
+        ignored: ['**/public/music/**'],
+      },
+    },
     plugins: [
       react(),
       googleDriveApiProxyPlugin(serverApiKey),

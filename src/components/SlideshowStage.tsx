@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { CoupleSignature } from './CoupleSignature';
 import { FloralCorner, GoldenDivider } from './FloralOrnaments';
+import { useScreenWakeLock } from '../hooks/useScreenWakeLock';
 import { useViewport } from '../hooks/useViewport';
 import type { MusicStateSnapshot } from '../services/musicEngine';
 import type {
@@ -194,6 +195,7 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
 
   const currentPhoto = photos[currentIndex];
   const viewport = useViewport();
+  const isScreenAwake = useScreenWakeLock(!isPaused);
 
   const toggleSlideshowPause = useCallback(() => {
     const nextPaused = !isPaused;
@@ -556,7 +558,14 @@ export const SlideshowStage: React.FC<SlideshowStageProps> = ({
               viewport.isShortLandscape ? 'py-2' : 'py-2.5 sm:px-6 sm:py-4'
             }`}
           >
-            <div className="luxury-glass pointer-events-auto flex min-w-0 max-w-[50vw] items-center gap-1.5 rounded-full px-2.5 py-1 sm:max-w-md sm:gap-2.5 sm:px-4 sm:py-2">
+            <div
+              className="luxury-glass pointer-events-auto flex min-w-0 max-w-[50vw] items-center gap-1.5 rounded-full px-2.5 py-1 sm:max-w-md sm:gap-2.5 sm:px-4 sm:py-2"
+              title={
+                isScreenAwake
+                  ? 'Screen Wake Lock active (screen stays on during slideshow)'
+                  : undefined
+              }
+            >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-champagne-300" />
               <span className="truncate font-display text-xs font-semibold tracking-wide text-champagne-100 sm:text-base">
                 {currentChapter?.chapter.title || 'Engagement Celebration'}

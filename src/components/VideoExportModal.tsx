@@ -16,6 +16,7 @@ import {
   type VideoExportResult,
   type VideoPresetId,
 } from '../services/videoExporter';
+import { useScreenWakeLock } from '../hooks/useScreenWakeLock';
 import type { MusicStateSnapshot } from '../services/musicEngine';
 import type { ChapterSlice, DrivePhoto } from '../types/slideshow';
 
@@ -55,6 +56,8 @@ export const VideoExportModal: React.FC<VideoExportModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VideoExportResult | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+
+  useScreenWakeLock(isExporting);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
